@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DEQ2496 Remote</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: rack-unit header with connection + presets, module tabs, then the module's editor. */
+:root {
+  --bg: #e7eaee; --panel: #f5f7f9; --panel-2: #dfe3e8; --ink: #1b2026; --muted: #5d6773; --line: #c4cad1;
+  --amber: #e58a0c; --amber-soft: rgba(229,138,12,.16); --ok: #1f8a4c; --warn: #b5541b; --lcd: #f2a33a; --lcd-ink: #3a2405;
+  --f-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "Inter", system-ui, -apple-system, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #111418; --panel: #1a1e23; --panel-2: #242a31; --ink: #e5e9ee; --muted: #8f9aa6; --line: #303841;
+  --amber: #ffa230; --amber-soft: rgba(255,162,48,.15); --ok: #4cc27f; --warn: #f08a4b; color-scheme: dark } }
+* { box-sizing: border-box }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 var(--f-body); padding: 20px max(16px, env(safe-area-inset-left)) 40px }
+.wrap { max-width: 1240px; margin: 0 auto; display: grid; gap: 14px }
+h1 { font: 700 30px/1 var(--f-display); letter-spacing: .05em; text-transform: uppercase; margin: 0 }
+h1 span { color: var(--amber) }
+.lbl { font: 600 12px var(--f-display); letter-spacing: .12em; text-transform: uppercase; color: var(--muted) }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 14px; min-width: 0 }
+.row { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end }
+.field { display: grid; gap: 5px; min-width: 0 }
+select, input[type=text], input[type=number], button {
+  font: 500 14px var(--f-body); color: var(--ink); background: var(--panel-2); border: 1px solid var(--line); border-radius: 4px; padding: 7px 10px; min-height: 36px }
+button { cursor: pointer; font: 600 13px var(--f-display); letter-spacing: .08em; text-transform: uppercase }
+button:hover { border-color: var(--muted) } button:disabled { opacity: .45; cursor: default }
+button.primary { background: var(--amber); border-color: var(--amber); color: #1b1206 }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px }
+.lcd { background: var(--lcd); color: var(--lcd-ink); font: 500 15px var(--f-mono); border-radius: 4px; padding: 8px 12px; min-width: 220px; letter-spacing: .04em }
+.pill { display: inline-flex; gap: 8px; align-items: center; font: 500 12px var(--f-mono); padding: 4px 10px; border: 1px solid var(--line); border-radius: 99px }
+.pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted) } .pill.ok i { background: var(--ok) } .pill.warn i { background: var(--warn) }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--line) }
+.tabs button { border-radius: 4px 4px 0 0; border-bottom: none; background: transparent }
+.tabs button[aria-selected=true] { background: var(--panel); border-color: var(--line); color: var(--amber) }
+.hidden { display: none !important }
+/* GEQ */
+.geq { display: grid; grid-template-columns: repeat(32, minmax(26px, 1fr)); gap: 4px; overflow-x: auto; padding-bottom: 6px }
+.band { display: grid; justify-items: center; gap: 4px; min-width: 26px }
+.band input[type=range] { writing-mode: vertical-lr; direction: rtl; width: 26px; height: 210px; accent-color: var(--amber) }
+.band .v { font: 500 10px var(--f-mono); color: var(--ink); font-variant-numeric: tabular-nums }
+.band .f { font: 500 10px var(--f-mono); color: var(--muted) }
+.band.master { border-left: 1px solid var(--line); padding-left: 4px }
+/* param tables */
+table.p { width: 100%; border-collapse: collapse }
+table.p th { text-align: left; font: 600 11px var(--f-display); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--line) }
+table.p td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: middle }
+table.p td.val { font: 500 13px var(--f-mono); white-space: nowrap; font-variant-numeric: tabular-nums; width: 110px }
+table.p td.raw { font: 400 11px var(--f-mono); color: var(--muted); width: 80px }
+table.p input[type=range] { width: 100%; accent-color: var(--amber) }
+.tag { font: 500 10px var(--f-mono); color: var(--muted); border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; margin-left: 6px }
+.peq { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px }
+.flt { border: 1px solid var(--line); border-radius: 6px; padding: 10px; display: grid; gap: 8px; background: var(--panel) }
+.flt.off { opacity: .6 }
+.flt h3 { margin: 0; font: 700 16px var(--f-display); letter-spacing: .06em; display: flex; justify-content: space-between }
+.flt label { display: grid; grid-template-columns: 56px 1fr 74px; gap: 6px; align-items: center; font-size: 12px; color: var(--muted) }
+.flt label output { font: 500 12px var(--f-mono); color: var(--ink); text-align: right }
+.flt input[type=range] { accent-color: var(--amber); width: 100% }
+.presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px }
+.preset { display: flex; justify-content: space-between; gap: 8px; align-items: center; border: 1px solid var(--line); border-radius: 4px; padding: 6px 8px; font: 500 13px var(--f-mono); background: var(--panel) }
+.preset .n { color: var(--muted) }
+.preset button { min-height: 28px; padding: 2px 8px; font-size: 11px }
+pre.log { font: 12px var(--f-mono); max-height: 220px; overflow: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 8px; margin: 0; white-space: pre-wrap }
+.note { color: var(--muted); font-size: 13px; max-width: 80ch }
+.curve { width: 100%; height: 180px; display: block; background: var(--bg); border: 1px solid var(--line); border-radius: 4px }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="row" style="justify-content:space-between">
+    <div><h1>DEQ2496 <span>Remote</span></h1><div class="note">Fernsteuerung für Behringer DEQ2496 über MIDI-SysEx (Chrome, Web MIDI)</div></div>
+    <div class="row">
+      <span class="pill" id="st"><i></i><span>Nicht verbunden</span></span>
+      <div class="lcd" id="lcd">— kein Gerät —</div>
+    </div>
+  </header>
+
+  <section class="panel row">
+    <div class="field"><label class="lbl" for="inSel">MIDI-Eingang</label><select id="inSel"></select></div>
+    <div class="field"><label class="lbl" for="outSel">MIDI-Ausgang</label><select id="outSel"></select></div>
+    <div class="field"><label class="lbl" for="chSel">MIDI-Kanal</label><select id="chSel"></select></div>
+    <button id="btnConnect" class="primary" type="button">Verbinden &amp; lesen</button>
+    <button id="btnRead" type="button" disabled>Neu lesen</button>
+    <span class="note" id="modeInfo"></span>
+  </section>
+
+  <nav class="tabs" role="tablist" id="tabs"></nav>
+  <main id="pages"></main>
+
+  <section class="panel">
+    <div class="row" style="justify-content:space-between"><span class="lbl">Protokoll</span><button id="btnClear" type="button">Leeren</button></div>
+    <pre class="log" id="log"></pre>
+  </section>
+</div>
+
+<script>
+/* ===== Protocol (see DEQ2496-protokoll.md) ===== */
+const HDR = [0xF0, 0x00, 0x20, 0x32];
+const MODEL = 0x12;
+const st = { midi: null, out: null, dev: 0, buf: null, link: 1, waiters: [], busy: false };
+const $ = id => document.getElementById(id);
+const hex = a => [...a].map(b => b.toString(16).toUpperCase().padStart(2, '0')).join(' ');
+const log = s => { const t = new Date().toLocaleTimeString(); $('log').textContent = `${t}  ${s}\n` + $('log').textContent.slice(0, 30000); };
+function setStatus(kind, text) { const p = $('st'); p.className = 'pill ' + kind; p.lastElementChild.textContent = text; }
+
+function sendRaw(bytes) { if (!st.out) throw new Error('Kein MIDI-Ausgang'); st.out.send(bytes); }
+function sysex(cmd, data = []) { return [...HDR, st.dev, MODEL, cmd, ...data, 0xF7]; }
+function waitFor(pred, ms = 2500) {
+  return new Promise((res, rej) => {
+    const w = { pred, res }; st.waiters.push(w);
+    setTimeout(() => { const i = st.waiters.indexOf(w); if (i >= 0) { st.waiters.splice(i, 1); rej(new Error('Keine Antwort')); } }, ms);
+  });
+}
+function onMidi(e) {
+  const d = e.data; if (d[0] === 0xF8 || d[0] === 0xFE) return;
+  for (const w of [...st.waiters]) if (w.pred(d)) { st.waiters.splice(st.waiters.indexOf(w), 1); w.res(d); }
+}
+const isDeq = (d, cmd) => d[0] === 0xF0 && d[1] === 0 && d[2] === 0x20 && d[3] === 0x32 && d[5] === MODEL && d[6] === cmd;
+
+async function identify() {
+  const p = waitFor(d => isDeq(d, 0x02));
+  sendRaw([...HDR, 0x7F, MODEL, 0x01, 0xF7]);
+  const d = await p; st.dev = d[4];
+  return String.fromCharCode(...d.slice(7, -2)).trim();
+}
+async function readPreset(n) {
+  for (let t = 0; t < 3; t++) {
+    const p = waitFor(d => isDeq(d, 0x20) && d[7] === n && d.length === 378, 3000);
+    sendRaw(sysex(0x60, [n]));
+    try { return Array.from(await p); } catch (e) { if (t === 2) throw e; }
+  }
+}
+const presetName = b => String.fromCharCode(...b.slice(0x168, 0x178)).replace(/[^\x20-\x7e]/g, '').trimEnd();
+
+/* send single value: 22 <mod> <chan> <par> <n> <vals> — 2-byte values high 7 bits first */
+function setParam(mod, par, value, two = false) {
+  const vals = two ? [(value >> 7) & 0x7F, value & 0x7F] : [value & 0x7F];
+  sendRaw(sysex(0x22, [mod, st.link, par, vals.length, ...vals]));
+}
+/* coalesce rapid slider moves: last value wins, max ~25 msgs/s per parameter */
+const pend = new Map();
+function queueParam(mod, par, value, two) {
+  const k = mod + ':' + par;
+  if (pend.has(k)) { pend.get(k).v = value; return; }
+  pend.set(k, { v: value });
+  setParam(mod, par, value, two);
+  setTimeout(function tick() {
+    const e = pend.get(k); pend.delete(k);
+    if (e && e.v !== value) queueParam(mod, par, e.v, two);
+  }, 40);
+}
+
+/* ===== Value formatting ===== */
+const dB = v => { const x = (v - 30) / 2; return (x > 0 ? '+' : '') + x.toFixed(1) + ' dB'; };
+const hz = v => { const f = 20 * Math.pow(2, v / 60); return f >= 1000 ? (f / 1000).toFixed(f >= 10000 ? 1 : 2) + ' kHz' : f.toFixed(f < 100 ? 1 : 0) + ' Hz'; };
+const GEQ_F = ['20','25','31.5','40','50','63','80','100','125','160','200','250','315','400','500','630','800','1k','1.25k','1.6k','2k','2.5k','3.15k','4k','5k','6.3k','8k','10k','12.5k','16k','20k'];
+const RATIO = ['1:1.1','1:1.2','1:1.4','1:1.6','1:1.8','1:2.0','1:2.5','1:3.0','1:3.5','1:4.0','1:5.0','1:6.0','1:8.0','1:10','1:20','1:100'];
+const word = (b, o) => (b[o] << 7) | b[o + 1];
+
+/* ===== Parameter tables for the generic module pages =====
+   [label, module, param, offsetL, min, max, fmt, two?, sure?]  sure=false → unit is an interpretation */
+const raw = v => String(v);
+const MODS = {
+  deq: { title: 'DEQ (dynamischer EQ)', rows: [
+    ...[0, 1, 2].flatMap(b => [
+      [`Band ${b + 1} · Gain`, 2, 3 + b, 0xBD + 11 * b, 0, 60, dB, false, false],
+      [`Band ${b + 1} · Gain 2`, 2, 9 + b, 0xBE + 11 * b, 0, 60, dB, false, false],
+      [`Band ${b + 1} · Bandbreite`, 2, 15 + b, 0xBF + 11 * b, 0, 10, raw, false, false],
+      [`Band ${b + 1} · Threshold`, 2, 21 + 2 * b, 0xC1 + 11 * b, 0, 127, raw, false, false],
+      [`Band ${b + 1} · Attack/Release`, 2, 33 + 2 * b, 0xC2 + 11 * b, 0, 255, raw, true, false],
+      [`Band ${b + 1} · Typ`, 2, 45 + b, 0xC4 + 11 * b, 0, 4, raw, false, false],
+      [`Band ${b + 1} · Ratio-Index`, 2, 63 + b, 0xC7 + 11 * b, 0, 19, raw, false, false],
+    ]),
+    ['Frequenz (Band 2)', 2, 53, 0xD0, 0, 600, hz, true, false],
+    ['Modus', 2, 0, 0xBA, 1, 3, raw, false, false],
+  ]},
+  width: { title: 'Width', rows: [
+    ['Modus', 3, 0, 0x103, 1, 2, raw, false, false],
+    ['Breite', 3, 2, 0x106, 0, 127, raw, false, false],
+    ['Wert 4', 3, 4, 0x107, 0, 30, raw, false, false],
+    ['Wert 5', 3, 5, 0x108, 0, 90, raw, false, false],
+    ['Wert 7', 3, 7, 0x10A, 0, 105, raw, false, false],
+  ]},
+  dyn: { title: 'Dynamik', rows: [
+    ...[['L', 0], ['R', 1]].flatMap(([s, r]) => [
+      [`${s} · Gain`, 4, 5 + r, r ? 0x11D : 0x114, 0, 60, dB, false, false],
+      [`${s} · Wert`, 4, 7 + r, r ? 0x11E : 0x115, 0, 60, raw, false, false],
+      [`${s} · Ratio`, 4, 9 + r, r ? 0x11F : 0x116, 0, 15, v => RATIO[v] || v, false, false],
+      [`${s} · Threshold`, 4, 11 + 2 * r, r ? 0x121 : 0x118, 0, 127, raw, false, false],
+      [`${s} · Attack/Release`, 4, 15 + 2 * r, r ? 0x122 : 0x119, 0, 255, raw, true, false],
+      [`${s} · Wert 2`, 4, 19 + r, r ? 0x124 : 0x11B, 0, 30, raw, false, false],
+      [`${s} · Limiter Threshold`, 4, 21 + 2 * r, r ? 0x12C : 0x126, 0, 127, raw, false, false],
+      [`${s} · Limiter Wert`, 4, 25 + 2 * r, r ? 0x12E : 0x128, 0, 127, raw, false, false],
+      [`${s} · Limiter Release`, 4, 29 + 2 * r, r ? 0x12F : 0x129, 0, 255, raw, true, false],
+    ]),
+    ['Modus', 4, 0, 0x110, 1, 3, raw, false, false],
+  ]},
+  io: { title: 'IO / Delay', rows: [
+    ['Eingang', 5, 1, 0x136, 0, 3, raw, false, false],
+    ['Abtastrate', 5, 2, 0x137, 0, 3, v => ['44,1 kHz', '48 kHz', '88,2 kHz', '96 kHz'][v] ?? v, false, false],
+    ['Wortbreite/Takt', 5, 3, 0x138, 0, 3, raw, false, false],
+    ['Wert 4', 5, 4, 0x139, 0, 6, raw, false, false],
+    ['Pegel', 5, 5, 0x13A, 0, 60, dB, false, false],
+    ['Wert 8', 5, 8, 0x13D, 0, 3, raw, false, false],
+    ['Delay ein', 5, 9, 0x13E, 0, 1, v => v ? 'an' : 'aus', false, false],
+    ['Delay-Einheit', 5, 10, 0x13F, 0, 2, v => ['ms', 'feet', 'meter'][v] ?? v, false, false],
+    ['Wert 11', 5, 11, 0x141, 0, 127, raw, false, false],
+    ['Wert 13', 5, 13, 0x143, 0, 127, raw, false, false],
+    ['Delay-Zeit', 5, 15, 0x144, 0, 400, raw, true, false],
+  ]},
+  fbd: { title: 'Feedback-Destroyer', rows: [
+    ['Modus', 6, 0, 0x14B, 2, 3, raw, false, false],
+    ['Empfindlichkeit/Tiefe', 6, 1, 0x14C, 0, 19, raw, false, false],
+  ]},
+  bypass: { title: 'Bypass', rows: [
+    ...['1', '2', '3', '4', '5', '6'].map((m, i) => [`Bypass Modul ${m}`, 7, 1 + i, 0x157 + 2 * i, 0, 1, v => v ? 'BYPASS' : 'aktiv', false, false]),
+    ['Wert 0', 7, 0, 0x156, 0, 5, raw, false, false],
+  ]},
+};
+
+/* ===== UI building ===== */
+const TABS = [['geq', 'GEQ'], ['peq', 'PEQ'], ['rew', 'REW'], ['deq', 'DEQ'], ['width', 'Width'], ['dyn', 'Dynamik'], ['io', 'IO / Delay'], ['fbd', 'FBD'], ['bypass', 'Bypass'], ['presets', 'Presets'], ['raw', 'SysEx']];
+function buildTabs() {
+  TABS.forEach(([id, name], i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.role = 'tab'; b.textContent = name; b.dataset.tab = id;
+    b.setAttribute('aria-selected', i === 0); b.onclick = () => showTab(id); $('tabs').append(b);
+    const sec = document.createElement('section'); sec.className = 'panel' + (i ? ' hidden' : ''); sec.id = 'page-' + id; $('pages').append(sec);
+  });
+}
+function showTab(id) {
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === id));
+  document.querySelectorAll('#pages > section').forEach(s => s.classList.toggle('hidden', s.id !== 'page-' + id));
+  try { localStorage.setItem('deqTab', id); } catch {}
+}
+
+function buildGEQ() {
+  const p = $('page-geq');
+  p.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="lbl">Grafischer EQ · 31 Bänder</span>
+    <span class="note">±15 dB in 0,5-dB-Schritten. Im Stereo-Link wirken die Regler auf beide Kanäle.</span>
+    <button type="button" id="geqFlat">Alle Bänder auf 0 dB</button></div><div class="geq" id="geq"></div>`;
+  const g = $('geq');
+  GEQ_F.forEach((f, i) => g.append(slider(`geq${i}`, f, 0, 60, v => queueParam(0, 3 + i, v), v => ((v - 30) / 2).toFixed(1))));
+  const m = slider('geqM', 'Pegel', 0, 60, v => queueParam(0, 65, v), v => ((v - 30) / 2).toFixed(1)); m.classList.add('master'); g.append(m);
+  $('geqFlat').onclick = () => { if (!st.buf) return; GEQ_F.forEach((_, i) => { setParam(0, 3 + i, 30); setVal(`geq${i}`, 30); }); log('GEQ: alle Bänder auf 0 dB'); };
+}
+function slider(id, label, min, max, onChange, fmt) {
+  const d = document.createElement('div'); d.className = 'band';
+  d.innerHTML = `<span class="v" id="${id}v">–</span><input type="range" id="${id}" min="${min}" max="${max}" value="${(min + max) >> 1}" aria-label="${label}" disabled><span class="f">${label}</span>`;
+  const r = d.querySelector('input');
+  r.addEventListener('input', () => { d.querySelector('.v').textContent = fmt(+r.value); onChange(+r.value); });
+  r._fmt = fmt; return d;
+}
+function setVal(id, v) { const r = $(id); if (!r) return; r.value = v; r.disabled = false; const o = $(id + 'v'); if (o && r._fmt) o.textContent = r._fmt(v); }
+
+/* From the original program's form data: filter mode list and bandwidth list (index = stored value). */
+const PEQ_TYPES = ['Off', 'Parametric', 'Auto (FBD)', 'Single (FBD)', 'Lock (FBD)'];
+const BW_OCT = [1/60, 2/60, 3/60, 4/60, 5/60, 1/10, 1/9, 1/8, 1/7, 1/6, 1/5, 1/4, 1/3, 1/2, 3/4, 1, 3/2, 2, 3, 4, 5, 6, 7, 8, 10];
+const BW_NAMES = ['1/60', '2/60', '3/60', '4/60', '5/60', '1/10', '1/9', '1/8', '1/7', '1/6', '1/5', '1/4', '1/3', '1/2', '3/4', '1', '3/2', '2', '3', '4', '5', '6', '7', '8', '10'];
+const SHAPES = ['Low Shelf 6 dB', 'Low Shelf 12 dB', 'High Shelf 6 dB', 'High Shelf 12 dB', 'Lowcut', 'Highcut']; // values 25–30
+const bwName = v => v < 25 ? BW_NAMES[v] + ' Okt.' : (SHAPES[v - 25] || v);
+function buildPEQ() {
+  const p = $('page-peq');
+  p.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="lbl">Parametrischer EQ · 10 Filter</span>
+    <span class="note">Frequenz 20 Hz–20 kHz in 1/60 Oktave. Typ umschalten setzt das Gain des Filters auf 0 dB zurück (Gerätverhalten).</span></div>
+    <canvas class="curve" id="peqCurve" width="1200" height="180" aria-label="Frequenzgang-Skizze der PEQ-Filter"></canvas>
+    <div class="peq" id="peq" style="margin-top:10px"></div>`;
+  for (let n = 0; n < 10; n++) {
+    const el = document.createElement('div'); el.className = 'flt'; el.id = 'flt' + n;
+    el.innerHTML = `<h3>Filter ${n + 1}<select id="pt${n}" aria-label="Filter ${n + 1} Typ" disabled>${PEQ_TYPES.map((t, i) => `<option value="${i}">${t}</option>`).join('')}</select></h3>
+      <label>Frequenz<input type="range" id="pf${n}" min="0" max="600" disabled><output id="pf${n}v">–</output></label>
+      <label>Gain<input type="range" id="pg${n}" min="0" max="60" disabled><output id="pg${n}v">–</output></label>
+      <label>Breite<input type="range" id="pq${n}" min="0" max="30" disabled><output id="pq${n}v">–</output></label>`;
+    $('peq').append(el);
+    const wire = (id, fmt, send) => { const r = $(id); r._fmt = fmt; r.addEventListener('input', () => { $(id + 'v').textContent = fmt(+r.value); send(+r.value); drawCurve(); }); };
+    wire('pf' + n, hz, v => queueParam(1, 23 + 2 * n, v, true));
+    wire('pg' + n, dB, v => queueParam(1, 63 + n, v));
+    wire('pq' + n, bwName, v => queueParam(1, 3 + n, v));
+    $('pt' + n).addEventListener('change', e => {
+      setParam(1, 83 + n, +e.target.value);
+      setVal('pg' + n, 30); el.classList.toggle('off', +e.target.value === 0); drawCurve();
+    });
+  }
+}
+function drawCurve() {
+  const c = $('peqCurve'); if (!c) return; const g = c.getContext('2d'); const W = c.width, H = c.height;
+  const css = getComputedStyle(document.documentElement);
+  g.clearRect(0, 0, W, H); g.strokeStyle = css.getPropertyValue('--line'); g.lineWidth = 1;
+  g.font = '11px IBM Plex Mono, monospace'; g.fillStyle = css.getPropertyValue('--muted');
+  [100, 1000, 10000].forEach(f => { const x = W * Math.log2(f / 20) / 10; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); g.fillText(f >= 1000 ? f / 1000 + 'k' : f, x + 3, H - 4); });
+  [-12, 0, 12].forEach(db => { const y = H / 2 - db * (H / 36); g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); g.fillText((db > 0 ? '+' : '') + db + ' dB', 4, y - 3); });
+  // sketch: sum of bell-shaped bumps per active filter (shape approximated, Q-stufe as width index)
+  g.strokeStyle = css.getPropertyValue('--amber'); g.lineWidth = 2; g.beginPath();
+  for (let x = 0; x <= W; x += 2) {
+    const oct = 10 * x / W; let sum = 0;
+    for (let n = 0; n < 10; n++) {
+      const t = $('pt' + n); if (!t || t.disabled || +t.value === 0) continue;
+      const q = +$('pq' + n).value; if (q >= 25) continue;
+      const fo = +$('pf' + n).value / 60, gain = (+$('pg' + n).value - 30) / 2, bw = BW_OCT[q];
+      sum += gain * Math.exp(-((oct - fo) ** 2) / (2 * (bw / 2.355) ** 2));
+    }
+    const y = H / 2 - sum * (H / 36); x ? g.lineTo(x, y) : g.moveTo(x, y);
+  }
+  g.stroke();
+}
+
+function buildGeneric(key) {
+  const m = MODS[key], p = $('page-' + key);
+  p.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="lbl">${m.title}</span>
+    <span class="note">Adressen und Wertebereiche am Gerät gemessen. Einträge mit <span class="tag">?</span> sind in Bedeutung oder Einheit noch nicht am Display bestätigt.</span></div>
+    <table class="p"><thead><tr><th>Parameter</th><th style="width:45%">Wert</th><th>Anzeige</th><th>roh</th></tr></thead><tbody></tbody></table>`;
+  const tb = p.querySelector('tbody');
+  m.rows.forEach(([label, mod, par, off, min, max, fmt, two, sure], i) => {
+    const id = `${key}${i}`; const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${label}${sure ? '' : '<span class="tag" title="Bedeutung/Einheit gedeutet">?</span>'}</td>
+      <td><input type="range" id="${id}" min="${min}" max="${max}" aria-label="${label}" disabled></td><td class="val" id="${id}v">–</td><td class="raw" id="${id}r">–</td>`;
+    tb.append(tr);
+    const r = tr.querySelector('input'); r._fmt = fmt; r._off = off; r._two = two;
+    r.addEventListener('input', () => { $(id + 'v').textContent = fmt(+r.value); $(id + 'r').textContent = r.value; queueParam(mod, par, +r.value, two); });
+  });
+}
+
+/* ===== REW (Room EQ Wizard) API → DEQ PEQ ===== */
+const rew = { filters: [], undo: null };
+const qToOct = q => (2 / Math.LN2) * Math.asinh(1 / (2 * q));
+const nearest = (list, x) => list.reduce((bi, v, i) => Math.abs(Math.log(v / x)) < Math.abs(Math.log(list[bi] / x)) ? i : bi, 0);
+function buildREW() {
+  $('page-rew').innerHTML = `<div class="row" style="margin-bottom:10px">
+      <div class="field"><label class="lbl" for="rewUrl">REW-Adresse</label><input type="text" id="rewUrl" value="http://localhost:4735" spellcheck="false" style="font-family:var(--f-mono);width:220px"></div>
+      <button type="button" id="rewList">Messungen laden</button>
+      <div class="field"><label class="lbl" for="rewMeas">Messung</label><select id="rewMeas"><option value="">–</option></select></div>
+      <button type="button" id="rewGet">Filter holen</button>
+      <span class="note" id="rewInfo"></span></div>
+    <p class="note">In REW: REW-API aktivieren (Preferences → API), Equaliser der Messung auf <b>Behringer FBQ2496</b> oder Generic stellen und Filter berechnen.
+      Übernommen werden die ersten 10 aktiven Filter. Gain wird auf ±15 dB begrenzt, die Breite auf die nächste DEQ-Stufe gerundet.</p>
+    <table class="p"><thead><tr><th>#</th><th>REW</th><th>→ DEQ Frequenz</th><th>Gain</th><th>Breite</th><th>Hinweis</th></tr></thead><tbody id="rewRows"><tr><td colspan="6" class="note">Noch keine Filter geholt.</td></tr></tbody></table>
+    <div class="row" style="margin-top:10px">
+      <label><input type="checkbox" id="rewOff" checked> übrige PEQ-Filter ausschalten</label>
+      <button type="button" class="primary" id="rewSend" disabled>An DEQ senden</button>
+      <button type="button" id="rewUndo" disabled>Rückgängig</button></div>`;
+  $('rewList').onclick = rewList; $('rewGet').onclick = rewGet; $('rewSend').onclick = rewSend; $('rewUndo').onclick = rewUndo;
+}
+async function rewFetch(path) {
+  const r = await fetch($('rewUrl').value.replace(/\/$/, '') + path, { cache: 'no-store' });
+  const j = await r.json(); if (!r.ok || (j && j.message && !Array.isArray(j))) throw new Error(j.message || r.status); return j;
+}
+async function rewList() {
+  try {
+    const v = await rewFetch('/version').catch(() => null);
+    const m = await rewFetch('/measurements');
+    const ids = Object.keys(m);
+    $('rewMeas').innerHTML = ids.length ? ids.map(id => `<option value="${id}">${id}: ${(m[id].title || m[id].name || 'Messung')}</option>`).join('') : '<option value="">keine Messungen</option>';
+    $('rewInfo').textContent = (v && v.message ? 'REW ' + v.message + ' · ' : '') + ids.length + ' Messung(en)';
+  } catch (e) { $('rewInfo').textContent = 'REW nicht erreichbar: ' + e.message + ' – läuft REW mit aktivierter API?'; }
+}
+function rewConvert(f) {
+  const t = String(f.type || f.filterType || '').toUpperCase();
+  const fr = +(f.frequency ?? f.fc ?? f.freq), g = +(f.gaindB ?? f.gain ?? 0);
+  let q = +(f.q ?? f.Q ?? 0), oct = +(f.bandwidth ?? f.bw ?? 0);
+  if (!oct && q) oct = qToOct(q);
+  const notes = [];
+  let shape = null;
+  if (/^(LS|LSC|LOW ?SHELF)/.test(t)) shape = /12/.test(t) ? 26 : 25;
+  else if (/^(HS|HSC|HIGH ?SHELF)/.test(t)) shape = /12/.test(t) ? 28 : 27;
+  else if (/^(HP|HPQ|HIGH ?PASS|LOWCUT)/.test(t)) shape = 29;
+  else if (/^(LP|LPQ|LOW ?PASS|HIGHCUT)/.test(t)) shape = 30;
+  else if (!/^(PK|PEQ|PEAK|MODAL|BELL|)$/.test(t)) notes.push('Typ ' + t + ' unbekannt → als Peak');
+  if (shape !== null) notes.push('Form ' + SHAPES[shape - 25] + ' (Zuordnung ungeprüft)');
+  const fi = Math.max(0, Math.min(600, Math.round(60 * Math.log2(fr / 20))));
+  let gi = Math.round(g * 2) + 30; if (gi < 0 || gi > 60) { notes.push(`Gain ${g.toFixed(1)} dB begrenzt`); gi = Math.max(0, Math.min(60, gi)); }
+  const bi = shape ?? (oct > 0 ? nearest(BW_OCT, oct) : 15);
+  return { src: `${t || 'PK'} ${fr.toFixed(1)} Hz ${g.toFixed(1)} dB ${q ? 'Q ' + q.toFixed(2) : oct ? oct.toFixed(3) + ' Okt.' : ''}`, fi, gi, bi, notes };
+}
+async function rewGet() {
+  const id = $('rewMeas').value; if (!id) { $('rewInfo').textContent = 'Erst eine Messung wählen.'; return; }
+  try {
+    const eqd = await rewFetch(`/measurements/${id}/equaliser`).catch(() => null);
+    let fl = await rewFetch(`/measurements/${id}/filters`);
+    if (!Array.isArray(fl)) fl = fl.filters || Object.values(fl);
+    const active = fl.filter(f => f && (f.enabled ?? true) && !/^(NONE|OFF)$/i.test(f.type || '') && +(f.frequency ?? f.fc ?? 0) > 0);
+    rew.filters = active.slice(0, 10).map(rewConvert);
+    $('rewRows').innerHTML = rew.filters.map((c, i) => `<tr><td>${i + 1}</td><td class="raw" style="width:auto">${c.src}</td>
+      <td class="val">${hz(c.fi)}</td><td class="val">${dB(c.gi)}</td><td class="val">${bwName(c.bi)}</td><td class="note">${c.notes.join(' · ')}</td></tr>`).join('')
+      || '<tr><td colspan="6" class="note">Keine aktiven Filter in dieser Messung.</td></tr>';
+    $('rewInfo').textContent = `${active.length} aktive Filter${active.length > 10 ? ' – nur die ersten 10 werden übernommen' : ''}` + (eqd ? ` · Equaliser: ${eqd.manufacturer || ''} ${eqd.model || ''}` : '');
+    $('rewSend').disabled = !rew.filters.length || !st.buf;
+    log(`REW: ${active.length} Filter aus Messung ${id} geholt`);
+  } catch (e) { $('rewInfo').textContent = 'Fehler: ' + e.message; }
+}
+async function rewSend() {
+  if (!st.buf) return;
+  const b = st.buf;
+  rew.undo = [...Array(10)].map((_, n) => { const o = 0x52 + 5 * n; return { t: b[o + 4], q: b[o], f: word(b, o + 1), g: b[o + 3] }; });
+  const pause = () => new Promise(r => setTimeout(r, 30));
+  for (let n = 0; n < 10; n++) {
+    const c = rew.filters[n];
+    if (c) {
+      setParam(1, 83 + n, 1); await pause();          // Parametric (resets gain on the device)
+      setParam(1, 3 + n, c.bi); await pause();
+      setParam(1, 23 + 2 * n, c.fi, true); await pause();
+      setParam(1, 63 + n, c.gi); await pause();
+    } else if ($('rewOff').checked) { setParam(1, 83 + n, 0); await pause(); }
+  }
+  await new Promise(r => setTimeout(r, 300)); await readAll();
+  $('rewUndo').disabled = false; log(`REW: ${rew.filters.length} Filter an den PEQ gesendet`);
+}
+async function rewUndo() {
+  if (!rew.undo) return;
+  const pause = () => new Promise(r => setTimeout(r, 30));
+  for (let n = 0; n < 10; n++) {
+    const u = rew.undo[n];
+    setParam(1, 83 + n, u.t); await pause(); setParam(1, 3 + n, u.q); await pause();
+    setParam(1, 23 + 2 * n, u.f, true); await pause(); setParam(1, 63 + n, u.g); await pause();
+  }
+  await new Promise(r => setTimeout(r, 300)); await readAll();
+  $('rewUndo').disabled = true; log('REW-Übernahme rückgängig gemacht');
+}
+
+function buildPresets() {
+  $('page-presets').innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:10px">
+      <span class="lbl">Presets im Gerät</span>
+      <div class="row"><button type="button" id="btnNames">Namen lesen (1–64)</button>
+      <button type="button" id="btnBackup">Sicherung aller Presets speichern</button></div></div>
+    <p class="note">„Aufrufen“ lädt das Preset per Program Change in die aktuellen Einstellungen (wie am Gerät). Danach wird automatisch neu gelesen.
+      Die Sicherung speichert alle 64 Presets und die aktuellen Einstellungen als Datei (nur lesend).</p>
+    <div class="presets" id="plist"></div>`;
+  $('btnNames').onclick = readNames;
+  $('btnBackup').onclick = backup;
+}
+async function readNames() {
+  const pl = $('plist'); pl.innerHTML = '';
+  for (let n = 1; n <= 64; n++) {
+    try {
+      const b = await readPreset(n); const nm = presetName(b);
+      const d = document.createElement('div'); d.className = 'preset';
+      d.innerHTML = `<span><span class="n">${String(n).padStart(2, '0')}</span> ${nm || '<i>leer</i>'}</span><button type="button">Aufrufen</button>`;
+      d.querySelector('button').onclick = () => recall(n, nm);
+      pl.append(d);
+    } catch (e) { log(`Preset ${n}: ${e.message}`); }
+  }
+  log('Preset-Namen gelesen');
+}
+async function recall(n, nm) {
+  const ch = +$('chSel').value;
+  sendRaw([0xC0 | ch, n & 0x7F]); log(`Program Change ${n} → „${nm}“`);
+  await new Promise(r => setTimeout(r, 400)); await readAll();
+  if (presetName(st.buf) !== nm) log(`Hinweis: aktueller Name „${presetName(st.buf)}“ ≠ „${nm}“ – Zählweise der Program-Change-Nummern prüfen.`);
+}
+async function backup() {
+  const out = { device: $('lcd').textContent, created: new Date().toISOString(), edit: hex(await readPreset(0)), presets: {} };
+  for (let n = 1; n <= 64; n++) { try { out.presets[n] = hex(await readPreset(n)); } catch (e) { log(`Preset ${n}: ${e.message}`); } }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' }));
+  a.download = `DEQ2496-Sicherung-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+  log('Sicherung gespeichert');
+}
+
+function buildRaw() {
+  $('page-raw').innerHTML = `<div class="row"><div class="field" style="flex:1;min-width:260px"><label class="lbl" for="rawTx">SysEx senden (hex)</label>
+    <input type="text" id="rawTx" value="F0 00 20 32 7F 12 01 F7" spellcheck="false" style="font-family:var(--f-mono)"></div>
+    <button type="button" id="rawSend">Senden</button></div>
+    <p class="note">Antworten erscheinen unten im Protokoll. Befehle: 01 Abfrage · 60 nn Preset lesen · 22 Einzelwert · 76 Bildschirm.</p>`;
+  $('rawSend').onclick = () => {
+    const b = $('rawTx').value.trim().split(/\s+/).map(x => parseInt(x, 16));
+    if (b.some(isNaN) || b[0] !== 0xF0 || b.at(-1) !== 0xF7) return log('SysEx muss mit F0 beginnen und mit F7 enden');
+    sendRaw(b); log('OUT ' + hex(b));
+  };
+}
+
+/* ===== Apply a dump to the UI ===== */
+function applyBuffer(b) {
+  st.buf = b; st.link = b[0x167] ? 1 : 0;
+  $('modeInfo').textContent = `Preset „${presetName(b)}“ · ${st.link ? 'Stereo Link' : 'Dual Mono (Regler steuern den linken Kanal)'}`;
+  GEQ_F.forEach((_, i) => setVal(`geq${i}`, b[0x0D + 2 * i]));
+  setVal('geqM', b[0x4B]);
+  for (let n = 0; n < 10; n++) {
+    const o = 0x52 + 5 * n;
+    setVal('pq' + n, b[o]); setVal('pf' + n, word(b, o + 1)); setVal('pg' + n, b[o + 3]);
+    const t = $('pt' + n); t.value = b[o + 4]; t.disabled = false; $('flt' + n).classList.toggle('off', b[o + 4] === 0);
+  }
+  drawCurve();
+  for (const key of Object.keys(MODS)) MODS[key].rows.forEach((row, i) => {
+    const id = `${key}${i}`, r = $(id), v = row[7] ? word(b, row[3]) : b[row[3]];
+    setVal(id, v); $(id + 'r').textContent = v;
+  });
+}
+async function readAll() {
+  const b = await readPreset(0); applyBuffer(b); log(`Einstellungen gelesen (${b.length} Bytes, Preset „${presetName(b)}“)`);
+}
+
+/* ===== Connect ===== */
+async function initMidi() {
+  try { st.midi = await navigator.requestMIDIAccess({ sysex: true }); }
+  catch (e) { setStatus('warn', 'MIDI blockiert'); log('MIDI-Zugriff verweigert: ' + e.name + ' – Seite in Chrome öffnen und MIDI erlauben.'); return; }
+  const fill = () => {
+    const ins = [...st.midi.inputs.values()], outs = [...st.midi.outputs.values()];
+    const pick = (sel, list) => { const old = sel.value; sel.innerHTML = list.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+      const pref = list.find(p => p.id === old) || list.find(p => !/IAC|Netzwerk|Network/i.test(p.name)) || list[0]; if (pref) sel.value = pref.id; };
+    pick($('inSel'), ins); pick($('outSel'), outs);
+    ins.forEach(i => i.onmidimessage = null);
+    const i = st.midi.inputs.get($('inSel').value); if (i) i.onmidimessage = onMidi;
+    st.out = st.midi.outputs.get($('outSel').value) || null;
+  };
+  st.midi.onstatechange = fill; $('inSel').onchange = fill; $('outSel').onchange = fill; fill();
+  setStatus('', 'Bereit');
+}
+$('btnConnect').onclick = async () => {
+  try {
+    setStatus('', 'Suche DEQ2496 …');
+    const name = await identify(); $('lcd').textContent = name;
+    $('chSel').value = st.dev;
+    await readAll(); setStatus('ok', 'Verbunden'); $('btnRead').disabled = false;
+  } catch (e) {
+    setStatus('warn', 'Keine Antwort');
+    log('Keine Antwort vom DEQ2496. Am Gerät prüfen: UTILITY → MIDI SETUP → SEND SYSTEM EXCLUSIVE = ON, RECEIVE SYSTEM EXCLUSIVE = ON; Kabel gekreuzt (OUT→IN).');
+  }
+};
+$('btnRead').onclick = () => readAll().catch(e => log(e.message));
+$('btnClear').onclick = () => { $('log').textContent = ''; };
+for (let c = 0; c < 16; c++) $('chSel').add(new Option(String(c + 1), c));
+
+buildTabs(); buildGEQ(); buildPEQ(); buildREW(); Object.keys(MODS).forEach(buildGeneric); buildPresets(); buildRaw();
+try { const t = localStorage.getItem('deqTab'); if (t && $('page-' + t)) showTab(t); } catch {}
+drawCurve(); initMidi();
+</script>
+</body>
+</html>

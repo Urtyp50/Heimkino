@@ -1,0 +1,428 @@
+<title>MIDI Desk</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: one rack-unit panel — ports strip, then keyboard + wheels, then a message monitor. */
+:root {
+  --bg: #e6e9ed;
+  --panel: #f4f6f8;
+  --panel-2: #dde1e6;
+  --ink: #1b2026;
+  --muted: #5d6773;
+  --line: #c3c9d0;
+  --led: #e8890c;
+  --led-glow: rgba(232,137,12,.45);
+  --ok: #1f8a4c;
+  --warn: #b5541b;
+  --key-w: #fbfcfd;
+  --key-b: #20252b;
+  --key-on: #f3a43b;
+  --row-alt: rgba(27,32,38,.035);
+  --f-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "Inter", system-ui, -apple-system, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121519; --panel: #1b1f24; --panel-2: #23282e; --ink: #e5e9ee; --muted: #8f9aa6;
+  --line: #2f363e; --led: #ffa230; --led-glow: rgba(255,162,48,.5); --ok: #4cc27f; --warn: #f08a4b;
+  --key-w: #d9dee4; --key-b: #0c0e10; --key-on: #ffa230; --row-alt: rgba(255,255,255,.03); color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121519; --panel: #1b1f24; --panel-2: #23282e; --ink: #e5e9ee; --muted: #8f9aa6;
+  --line: #2f363e; --led: #ffa230; --led-glow: rgba(255,162,48,.5); --ok: #4cc27f; --warn: #f08a4b;
+  --key-w: #d9dee4; --key-b: #0c0e10; --key-on: #ffa230; --row-alt: rgba(255,255,255,.03); color-scheme: dark }
+
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 14px; line-height: 1.45;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 24px 40px }
+.wrap { max-width: 1080px; margin: 0 auto; display: grid; gap: 16px }
+header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px }
+h1 { font-family: var(--f-display); font-weight: 700; font-size: 34px; letter-spacing: .04em; text-transform: uppercase; margin: 0; line-height: 1 }
+h1 span { color: var(--led) }
+.sub { color: var(--muted); margin: 4px 0 0 }
+.lbl { font-family: var(--f-display); font-weight: 600; text-transform: uppercase; letter-spacing: .12em; font-size: 12px; color: var(--muted) }
+
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 16px; min-width: 0 }
+.ports { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; align-items: end }
+.field { display: grid; gap: 6px; min-width: 0 }
+select, input[type=number], button {
+  font: 500 14px var(--f-body); color: var(--ink); background: var(--panel-2); border: 1px solid var(--line);
+  border-radius: 4px; padding: 8px 10px; min-height: 38px; width: 100% }
+button { cursor: pointer; width: auto; font-family: var(--f-display); font-weight: 600; letter-spacing: .08em; text-transform: uppercase }
+button:hover { border-color: var(--muted) }
+button.on { background: var(--led); color: #1b1206; border-color: var(--led) }
+:focus-visible { outline: 2px solid var(--led); outline-offset: 2px }
+
+.status { display: flex; align-items: center; gap: 10px; flex-wrap: wrap }
+.pill { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: 99px; border: 1px solid var(--line);
+  font: 500 12px var(--f-mono); background: var(--panel) }
+.pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted) }
+.pill.ok i { background: var(--ok) } .pill.warn i { background: var(--warn) }
+.note { color: var(--muted); font-size: 13px; max-width: 70ch; margin: 8px 0 0 }
+
+.leds { display: grid; grid-template-columns: repeat(16, 1fr); gap: 6px; margin-top: 14px }
+.led { display: grid; justify-items: center; gap: 4px; font: 500 10px var(--f-mono); color: var(--muted) }
+.led b { width: 10px; height: 10px; border-radius: 50%; background: var(--panel-2); border: 1px solid var(--line); transition: background .25s, box-shadow .25s }
+.led.hit b { background: var(--led); border-color: var(--led); box-shadow: 0 0 8px var(--led-glow); transition: none }
+
+.play { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: stretch }
+.wheels { display: flex; gap: 14px }
+.wheel { display: grid; justify-items: center; gap: 6px; grid-template-rows: 1fr auto auto }
+.wheel input { writing-mode: vertical-lr; direction: rtl; width: 34px; height: 150px; accent-color: var(--led) }
+.wheel output { font: 500 11px var(--f-mono); color: var(--muted); font-variant-numeric: tabular-nums; min-width: 5ch; text-align: center }
+.kbd-area { display: grid; gap: 12px; min-width: 0 }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end }
+.controls .field { width: 110px }
+.controls .field.wide { width: 150px }
+.kbd-scroll { overflow-x: auto; padding-bottom: 4px }
+.kbd { position: relative; height: 150px; min-width: 560px; user-select: none; -webkit-user-select: none; touch-action: none }
+.key { position: absolute; top: 0; border: 1px solid var(--line); border-radius: 0 0 5px 5px; cursor: pointer;
+  display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px; font: 500 10px var(--f-mono); color: var(--muted) }
+.key.w { background: var(--key-w); height: 100%; z-index: 1 }
+.key.b { background: var(--key-b); height: 60%; z-index: 2; border-color: var(--key-b); color: transparent }
+.key.down { background: var(--key-on); border-color: var(--key-on); color: #1b1206 }
+.hint { color: var(--muted); font-size: 12px }
+kbd { font: 500 11px var(--f-mono); padding: 1px 5px; border: 1px solid var(--line); border-radius: 3px; background: var(--panel-2) }
+
+.mon-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px }
+.mon-head .btns { display: flex; gap: 8px; flex-wrap: wrap }
+.mon-head button { min-height: 32px; padding: 4px 10px; font-size: 12px }
+.log-scroll { overflow: auto; max-height: 340px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg) }
+table { width: 100%; border-collapse: collapse; font: 400 12.5px var(--f-mono); font-variant-numeric: tabular-nums; min-width: 560px }
+th { position: sticky; top: 0; background: var(--panel-2); text-align: left; font: 600 11px var(--f-display); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); padding: 7px 10px }
+td { padding: 5px 10px; border-top: 1px solid var(--line); white-space: nowrap }
+tr:nth-child(even) td { background: var(--row-alt) }
+td.dir-in { color: var(--ok) } td.dir-out { color: var(--led) }
+tr.demo td { color: var(--muted); font-style: italic }
+.empty { padding: 18px; color: var(--muted); font-size: 13px }
+
+@media (max-width: 640px) {
+  .play { grid-template-columns: 1fr }
+  .wheels { order: 2; justify-content: flex-start }
+  .wheel input { writing-mode: horizontal-tb; direction: ltr; width: 140px; height: 28px }
+  .wheel { grid-template-rows: auto auto auto }
+  .leds { grid-template-columns: repeat(8, 1fr) }
+}
+@media (prefers-reduced-motion: reduce) { .led b { transition: none } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>MIDI <span>Desk</span></h1>
+      <p class="sub">Monitor incoming MIDI, play notes out, and send controllers to any connected device.</p>
+    </div>
+    <div class="status">
+      <span class="pill" id="midiState"><i></i><span>Checking Web MIDI…</span></span>
+      <button id="synthBtn" type="button" aria-pressed="false">Built-in synth: off</button>
+    </div>
+  </header>
+
+  <section class="panel" aria-label="Ports">
+    <div class="ports">
+      <div class="field">
+        <label class="lbl" for="inSel">Input port</label>
+        <select id="inSel"><option value="">All inputs</option></select>
+      </div>
+      <div class="field">
+        <label class="lbl" for="outSel">Output port</label>
+        <select id="outSel"><option value="">None (local only)</option></select>
+      </div>
+      <div class="field">
+        <label class="lbl" for="chSel">Send channel</label>
+        <select id="chSel"></select>
+      </div>
+      <div class="field">
+        <span class="lbl">Emergency</span>
+        <button id="panic" type="button">Panic · all notes off</button>
+      </div>
+    </div>
+    <p class="note" id="midiNote" hidden></p>
+    <div class="leds" id="leds" aria-label="Channel activity, 1 to 16"></div>
+  </section>
+
+  <section class="panel play" aria-label="Keyboard and wheels">
+    <div class="wheels">
+      <div class="wheel">
+        <input type="range" id="bend" min="-8192" max="8191" value="0" aria-label="Pitch bend">
+        <span class="lbl">Bend</span>
+        <output id="bendVal">0</output>
+      </div>
+      <div class="wheel">
+        <input type="range" id="mod" min="0" max="127" value="0" aria-label="Modulation, CC 1">
+        <span class="lbl">Mod</span>
+        <output id="modVal">0</output>
+      </div>
+    </div>
+    <div class="kbd-area">
+      <div class="controls">
+        <div class="field">
+          <label class="lbl" for="octave">Octave</label>
+          <input type="number" id="octave" min="-1" max="7" value="3">
+        </div>
+        <div class="field">
+          <label class="lbl" for="vel">Velocity</label>
+          <input type="number" id="vel" min="1" max="127" value="100">
+        </div>
+        <div class="field">
+          <label class="lbl" for="prog">Program</label>
+          <input type="number" id="prog" min="1" max="128" value="1">
+        </div>
+        <button id="sendProg" type="button">Send program</button>
+        <div class="field wide">
+          <label class="lbl" for="ccNum">CC # / value</label>
+          <div style="display:flex;gap:6px">
+            <input type="number" id="ccNum" min="0" max="127" value="7" aria-label="Controller number">
+            <input type="number" id="ccVal" min="0" max="127" value="100" aria-label="Controller value">
+          </div>
+        </div>
+        <button id="sendCC" type="button">Send CC</button>
+        <div class="field" style="width:min(100%,360px)">
+          <label class="lbl" for="sxText">SysEx (hex)</label>
+          <input type="text" id="sxText" value="F0 00 20 32 7F 12 01 F7" spellcheck="false" style="font:500 13px var(--f-mono);color:var(--ink);background:var(--panel-2);border:1px solid var(--line);border-radius:4px;padding:8px 10px;min-height:38px;width:100%">
+        </div>
+        <button id="sendSx" type="button">Send SysEx</button>
+      </div>
+      <div class="kbd-scroll"><div class="kbd" id="kbd" aria-label="On-screen keyboard"></div></div>
+      <div class="hint">Computer keys: <kbd>A</kbd> to <kbd>'</kbd> play white keys, <kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd> <kbd>Y</kbd> <kbd>U</kbd> <kbd>O</kbd> <kbd>P</kbd> play black keys, <kbd>Z</kbd> / <kbd>X</kbd> shift octave.</div>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Message monitor">
+    <div class="mon-head">
+      <span class="lbl">Message monitor <span id="count"></span></span>
+      <div class="btns">
+        <button id="filterClock" type="button" class="on" aria-pressed="true">Hide clock &amp; sensing</button>
+        <button id="pauseBtn" type="button" aria-pressed="false">Pause</button>
+        <button id="clearBtn" type="button">Clear</button>
+      </div>
+    </div>
+    <div class="log-scroll">
+      <table>
+        <thead><tr><th>Time</th><th>Dir</th><th>Port</th><th>Ch</th><th>Message</th><th>Data</th><th>Bytes</th></tr></thead>
+        <tbody id="log"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const NAMES = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+  const noteName = n => NAMES[n % 12] + (Math.floor(n / 12) - 1);
+  const hex = b => b.toString(16).toUpperCase().padStart(2, '0');
+
+  let access = null, outPort = null, paused = false, hideClock = true, synthOn = false, rows = 0, hadReal = false;
+  const MAX_ROWS = 300;
+
+  // ---- channel select + LEDs
+  for (let c = 1; c <= 16; c++) {
+    $('chSel').add(new Option('Channel ' + c, c));
+    const d = document.createElement('div'); d.className = 'led'; d.innerHTML = '<b></b>' + c; $('leds').append(d);
+  }
+  const ledEls = [...$('leds').children];
+  const flash = ch => { const el = ledEls[ch - 1]; if (!el) return; el.classList.add('hit'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('hit'), 90); };
+  const sendCh = () => +$('chSel').value - 1;
+
+  // ---- decode
+  function decode(d) {
+    const s = d[0], t = s & 0xF0, ch = (s & 0x0F) + 1;
+    if (s >= 0xF0) {
+      const sys = { 0xF0:'SysEx', 0xF1:'MTC quarter frame', 0xF2:'Song position', 0xF3:'Song select', 0xF6:'Tune request',
+        0xF8:'Clock', 0xFA:'Start', 0xFB:'Continue', 0xFC:'Stop', 0xFE:'Active sensing', 0xFF:'Reset' };
+      let data = '';
+      if (s === 0xF0) data = (d.length) + ' bytes';
+      if (s === 0xF2) data = 'beat ' + (d[1] | (d[2] << 7));
+      return { ch: '–', type: sys[s] || 'System', data };
+    }
+    switch (t) {
+      case 0x90: if (d[2] > 0) return { ch, type: 'Note on', data: noteName(d[1]) + ' (' + d[1] + ')  vel ' + d[2] };
+      // fallthrough: note on with vel 0 is a note off
+      case 0x80: return { ch, type: 'Note off', data: noteName(d[1]) + ' (' + d[1] + ')  vel ' + d[2] };
+      case 0xA0: return { ch, type: 'Poly aftertouch', data: noteName(d[1]) + '  ' + d[2] };
+      case 0xB0: return { ch, type: 'Control change', data: 'CC ' + d[1] + ccName(d[1]) + ' = ' + d[2] };
+      case 0xC0: return { ch, type: 'Program change', data: 'program ' + (d[1] + 1) };
+      case 0xD0: return { ch, type: 'Channel pressure', data: '' + d[1] };
+      case 0xE0: { const v = (d[1] | (d[2] << 7)) - 8192; return { ch, type: 'Pitch bend', data: (v > 0 ? '+' : '') + v }; }
+    }
+    return { ch, type: 'Unknown', data: '' };
+  }
+  function ccName(n) {
+    const m = { 0:'bank MSB', 1:'mod wheel', 2:'breath', 7:'volume', 10:'pan', 11:'expression', 32:'bank LSB', 64:'sustain',
+      65:'portamento', 66:'sostenuto', 67:'soft pedal', 71:'resonance', 74:'cutoff', 91:'reverb', 93:'chorus',
+      120:'all sound off', 121:'reset controllers', 123:'all notes off' };
+    return m[n] ? ' ' + m[n] : '';
+  }
+
+  // ---- monitor
+  const t0 = performance.now();
+  function logMsg(dir, port, data, demo) {
+    const s = data[0];
+    if (hideClock && (s === 0xF8 || s === 0xFE)) return;
+    if (paused && !demo) return;
+    if (!demo && !hadReal) { hadReal = true; $('log').querySelectorAll('tr.demo, tr.empty-row').forEach(r => r.remove()); rows = 0; }
+    const m = decode(data);
+    if (typeof m.ch === 'number') flash(m.ch);
+    const tr = document.createElement('tr'); if (demo) tr.className = 'demo';
+    const secs = demo ? demo : ((performance.now() - t0) / 1000).toFixed(3);
+    const bytes = data.length > 12 ? [...data.slice(0, 12)].map(hex).join(' ') + ' …' : [...data].map(hex).join(' ');
+    [secs, dir, port, m.ch, m.type, m.data, bytes].forEach((v, i) => {
+      const td = document.createElement('td'); td.textContent = v;
+      if (i === 1) td.className = dir === 'IN' ? 'dir-in' : 'dir-out';
+      tr.append(td);
+    });
+    $('log').prepend(tr);
+    if (++rows > MAX_ROWS) { $('log').lastElementChild.remove(); rows--; }
+    $('count').textContent = '· ' + rows + (demo ? ' sample' : '');
+  }
+  // sample rows so the monitor shows what it does before any device speaks
+  [[[0x90,60,96],'0.000'],[[0xB0,64,127],'0.212'],[[0x90,64,88],'0.430'],[[0xE0,0,72],'0.655'],[[0x80,60,0],'0.901'],[[0xC0,4],'1.204']]
+    .reverse().forEach(([d, t]) => logMsg('IN', 'Example', Uint8Array.from(d), t));
+  $('count').textContent = '· sample events, replaced by the first real message';
+
+  // ---- synth
+  let ac = null, master = null; const voices = new Map(); let bendSemis = 0;
+  function ensureAudio() {
+    if (ac) return;
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    master = ac.createGain(); master.gain.value = 0.18; master.connect(ac.destination);
+  }
+  const freq = n => 440 * Math.pow(2, (n - 69 + bendSemis) / 12);
+  function synthOnNote(n, v) {
+    if (!synthOn || !ac) return; synthOffNote(n);
+    const o = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter();
+    o.type = 'sawtooth'; o2.type = 'square'; o2.detune.value = 7;
+    o.frequency.value = o2.frequency.value = freq(n);
+    f.type = 'lowpass'; f.frequency.value = 900 + v * 22; f.Q.value = 3;
+    const now = ac.currentTime, peak = (v / 127) * 0.6;
+    g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(peak, now + 0.008); g.gain.setTargetAtTime(peak * 0.55, now + 0.01, 0.25);
+    o.connect(f); o2.connect(f); f.connect(g); g.connect(master); o.start(); o2.start();
+    voices.set(n, { o, o2, g });
+  }
+  function synthOffNote(n) {
+    const v = voices.get(n); if (!v || !ac) return; voices.delete(n);
+    const now = ac.currentTime; v.g.gain.cancelScheduledValues(now); v.g.gain.setTargetAtTime(0, now, 0.08);
+    v.o.stop(now + 0.6); v.o2.stop(now + 0.6);
+  }
+  function synthBend() { for (const [n, v] of voices) { v.o.frequency.value = v.o2.frequency.value = freq(n); } }
+  $('synthBtn').onclick = () => {
+    synthOn = !synthOn; if (synthOn) { ensureAudio(); ac.resume(); } else [...voices.keys()].forEach(synthOffNote);
+    $('synthBtn').textContent = 'Built-in synth: ' + (synthOn ? 'on' : 'off');
+    $('synthBtn').classList.toggle('on', synthOn); $('synthBtn').setAttribute('aria-pressed', synthOn);
+  };
+
+  // ---- handle every message (in or out) for synth + keyboard
+  function react(d) {
+    const t = d[0] & 0xF0;
+    if (t === 0x90 && d[2] > 0) { synthOnNote(d[1], d[2]); markKey(d[1], true); }
+    else if (t === 0x80 || (t === 0x90 && d[2] === 0)) { synthOffNote(d[1]); markKey(d[1], false); }
+    else if (t === 0xE0) { bendSemis = (((d[1] | (d[2] << 7)) - 8192) / 8192) * 2; synthBend(); }
+    else if (t === 0xB0 && (d[1] === 123 || d[1] === 120)) { [...voices.keys()].forEach(synthOffNote); document.querySelectorAll('.key.down').forEach(k => k.classList.remove('down')); }
+  }
+  function send(bytes) {
+    const d = Uint8Array.from(bytes);
+    if (outPort) { try { outPort.send(d); } catch (e) { setState('warn', 'Send failed: ' + e.message); } }
+    logMsg('OUT', outPort ? outPort.name : 'Local', d);
+    react(d);
+  }
+
+  // ---- keyboard
+  const kbd = $('kbd'); const SPAN = 25; let keyEls = {};
+  const isBlack = n => [1,3,6,8,10].includes(n % 12);
+  const base = () => (+$('octave').value + 1) * 12;
+  function buildKeys() {
+    kbd.innerHTML = ''; keyEls = {};
+    const b = base(), whites = []; for (let i = 0; i < SPAN; i++) if (!isBlack(b + i)) whites.push(b + i);
+    const w = 100 / whites.length;
+    for (let i = 0; i < SPAN; i++) {
+      const n = b + i, el = document.createElement('div');
+      el.dataset.note = n;
+      if (isBlack(n)) { const wi = whites.indexOf(n - 1); el.className = 'key b'; el.style.left = ((wi + 1) * w - w * 0.3) + '%'; el.style.width = (w * 0.6) + '%'; }
+      else { el.className = 'key w'; el.style.left = (whites.indexOf(n) * w) + '%'; el.style.width = w + '%'; if (n % 12 === 0) el.textContent = noteName(n); }
+      kbd.append(el); keyEls[n] = el;
+    }
+  }
+  function markKey(n, on) { const el = keyEls[n]; if (el) el.classList.toggle('down', on); }
+  const vel = () => Math.max(1, Math.min(127, +$('vel').value || 100));
+  const noteOn = n => { if (synthOn) ensureAudio(); send([0x90 | sendCh(), n, vel()]); };
+  const noteOff = n => send([0x80 | sendCh(), n, 0]);
+  const pointers = new Map();
+  kbd.addEventListener('pointerdown', e => {
+    const k = e.target.closest('.key'); if (!k) return; e.preventDefault();
+    kbd.setPointerCapture(e.pointerId);
+    const n = +k.dataset.note; pointers.set(e.pointerId, n); noteOn(n);
+  });
+  kbd.addEventListener('pointermove', e => {
+    if (!pointers.has(e.pointerId)) return;
+    const k = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.key'); if (!k) return;
+    const n = +k.dataset.note, prev = pointers.get(e.pointerId);
+    if (n !== prev) { noteOff(prev); pointers.set(e.pointerId, n); noteOn(n); }
+  });
+  const up = e => { if (!pointers.has(e.pointerId)) return; noteOff(pointers.get(e.pointerId)); pointers.delete(e.pointerId); };
+  kbd.addEventListener('pointerup', up); kbd.addEventListener('pointercancel', up);
+  $('octave').addEventListener('change', buildKeys);
+
+  const KEYMAP = { a:0, w:1, s:2, e:3, d:4, f:5, t:6, g:7, y:8, h:9, u:10, j:11, k:12, o:13, l:14, p:15, ';':16, "'":17 };
+  const held = new Map();
+  addEventListener('keydown', e => {
+    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) return;
+    const k = e.key.toLowerCase();
+    if (k === 'z' || k === 'x') { const o = $('octave'); o.value = Math.max(-1, Math.min(7, +o.value + (k === 'x' ? 1 : -1))); buildKeys(); return; }
+    if (k in KEYMAP) { const n = base() + KEYMAP[k]; if (n > 127) return; held.set(k, n); noteOn(n); }
+  });
+  addEventListener('keyup', e => { const k = e.key.toLowerCase(); if (held.has(k)) { noteOff(held.get(k)); held.delete(k); } });
+
+  // ---- wheels & controls
+  const bend = $('bend');
+  bend.addEventListener('input', () => { const v = +bend.value + 8192; $('bendVal').textContent = bend.value; send([0xE0 | sendCh(), v & 0x7F, v >> 7]); });
+  const springBack = () => { if (+bend.value !== 0) { bend.value = 0; bend.dispatchEvent(new Event('input')); } };
+  bend.addEventListener('pointerup', springBack); bend.addEventListener('change', springBack);
+  $('mod').addEventListener('input', e => { $('modVal').textContent = e.target.value; send([0xB0 | sendCh(), 1, +e.target.value]); });
+  $('sendProg').onclick = () => send([0xC0 | sendCh(), Math.max(1, Math.min(128, +$('prog').value)) - 1]);
+  $('sendCC').onclick = () => send([0xB0 | sendCh(), Math.min(127, Math.max(0, +$('ccNum').value)), Math.min(127, Math.max(0, +$('ccVal').value))]);
+  $('sendSx').onclick = () => {
+    const b = $('sxText').value.trim().split(/[\s,]+/).map(x => parseInt(x, 16));
+    if (!b.length || b.some(isNaN) || b[0] !== 0xF0 || b[b.length - 1] !== 0xF7) { setState('warn', 'SysEx must start with F0 and end with F7'); return; }
+    send(b);
+  };
+  $('panic').onclick = () => { for (let c = 0; c < 16; c++) { if (outPort) try { outPort.send([0xB0 | c, 123, 0]); outPort.send([0xB0 | c, 120, 0]); } catch {} } logMsg('OUT', outPort ? outPort.name : 'Local', Uint8Array.from([0xB0, 123, 0])); react([0xB0, 123, 0]); };
+
+  // ---- monitor buttons
+  $('pauseBtn').onclick = () => { paused = !paused; $('pauseBtn').textContent = paused ? 'Resume' : 'Pause'; $('pauseBtn').classList.toggle('on', paused); $('pauseBtn').setAttribute('aria-pressed', paused); };
+  $('clearBtn').onclick = () => { $('log').innerHTML = ''; rows = 0; hadReal = true; $('count').textContent = ''; };
+  $('filterClock').onclick = () => { hideClock = !hideClock; $('filterClock').classList.toggle('on', hideClock); $('filterClock').setAttribute('aria-pressed', hideClock); };
+
+  // ---- Web MIDI
+  function setState(kind, text, note) {
+    const p = $('midiState'); p.className = 'pill ' + kind; p.lastElementChild.textContent = text;
+    $('midiNote').hidden = !note; if (note) $('midiNote').textContent = note;
+  }
+  function refreshPorts() {
+    const inSel = $('inSel'), outSel = $('outSel'), iv = inSel.value, ov = outSel.value;
+    inSel.length = 1; outSel.length = 1;
+    access.inputs.forEach(p => inSel.add(new Option(p.name + (p.manufacturer ? ' — ' + p.manufacturer : ''), p.id)));
+    access.outputs.forEach(p => outSel.add(new Option(p.name + (p.manufacturer ? ' — ' + p.manufacturer : ''), p.id)));
+    if ([...inSel.options].some(o => o.value === iv)) inSel.value = iv;
+    if ([...outSel.options].some(o => o.value === ov)) outSel.value = ov;
+    else if (!ov && access.outputs.size === 1) outSel.value = [...access.outputs.keys()][0];
+    outPort = outSel.value ? access.outputs.get(outSel.value) : null;
+    access.inputs.forEach(p => { p.onmidimessage = e => {
+      if (inSel.value && inSel.value !== p.id) return;
+      logMsg('IN', p.name, e.data); react(e.data);
+    }; });
+    const ni = access.inputs.size, no = access.outputs.size;
+    setState(ni + no ? 'ok' : 'warn', ni + ' in · ' + no + ' out',
+      ni + no ? null : 'Web MIDI is running but sees no devices. Plug in a USB MIDI interface or enable a virtual port (IAC Driver in Audio MIDI Setup on macOS, loopMIDI on Windows). The list updates by itself.');
+  }
+  $('outSel').addEventListener('change', () => { outPort = $('outSel').value ? access.outputs.get($('outSel').value) : null; });
+
+  buildKeys();
+  if (!navigator.requestMIDIAccess) {
+    setState('warn', 'Web MIDI not supported', 'This browser has no Web MIDI. Open the page in Chrome, Edge or Opera on desktop to talk to hardware. The keyboard, wheels, monitor and built-in synth still work locally.');
+  } else {
+    navigator.requestMIDIAccess({ sysex: true }).then(a => { access = a; a.onstatechange = refreshPorts; refreshPorts(); })
+      .catch(err => setState('warn', 'MIDI access blocked', 'The browser refused MIDI access (' + (err && err.name || 'denied') + '). If this page is embedded, open it on its own in Chrome or Edge and allow MIDI when asked. Everything else here keeps working locally.'));
+  }
+})();
+</script>
