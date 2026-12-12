@@ -1,0 +1,5 @@
+{
+  "dependencies": {
+    "rew-mcp": "github:fl0zan0/rew-mcp#bf4a0a40fd7d9421b1abbce463a1ad56b0533596"
+  }
+}

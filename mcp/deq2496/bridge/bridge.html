@@ -1,0 +1,46 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>DEQ2496 MIDI-Brücke</title>
+<style>
+  body { font: 14px system-ui, sans-serif; margin: 24px; background: #f4f6f8; color: #1b2026 }
+  h1 { font-size: 20px; margin: 0 0 8px }
+  #st { font: 13px ui-monospace, Menlo, monospace; padding: 8px 10px; border-radius: 6px; background: #fff; border: 1px solid #c3c9d0 }
+  pre { font: 12px ui-monospace, Menlo, monospace; background: #fff; border: 1px solid #c3c9d0; border-radius: 6px; padding: 10px; max-height: 60vh; overflow: auto }
+</style>
+<h1>DEQ2496 MIDI-Brücke</h1>
+<p>Dieses Fenster offen lassen. Es leitet SysEx zwischen dem MIDI-Interface und Claude weiter.</p>
+<div id="st">Warte auf MIDI-Zugriff …</div>
+<pre id="log"></pre>
+<script>
+const st = document.getElementById('st'), logEl = document.getElementById('log');
+const hex = a => [...a].map(b => b.toString(16).toUpperCase().padStart(2, '0')).join(' ');
+const log = s => { logEl.textContent = (new Date().toLocaleTimeString() + '  ' + s + '\n' + logEl.textContent).slice(0, 20000); };
+let out = null;
+// Hold a Web Lock forever: Chrome does not freeze background tabs that hold one.
+if (navigator.locks) navigator.locks.request('deq2496-bridge-keepalive', () => new Promise(() => {}));
+navigator.requestMIDIAccess({ sysex: true }).then(acc => {
+  const pick = () => {
+    const outs = [...acc.outputs.values()], ins = [...acc.inputs.values()];
+    out = outs.find(o => /mio/i.test(o.name)) || outs.find(o => !/IAC|io\|2/i.test(o.name)) || null;
+    ins.forEach(i => i.onmidimessage = e => {
+      if (e.data[0] === 0xF8 || e.data[0] === 0xFE) return;
+      const h = hex(e.data); log('IN  ' + (h.length > 120 ? h.slice(0, 120) + ' … (' + e.data.length + ' Bytes)' : h));
+      fetch('/reply', { method: 'POST', body: h });
+    });
+    const desc = 'Ausgang: ' + (out ? out.name : '—') + ' · Eingänge: ' + (ins.map(i => i.name).join(', ') || '—');
+    st.textContent = desc;
+    fetch('/ports', { method: 'POST', body: desc });
+  };
+  acc.onstatechange = pick; pick();
+  const poll = async () => {
+    try {
+      const r = await fetch('/next', { cache: 'no-store' }); const t = (await r.text()).trim();
+      if (t && out) { const b = t.split(/\s+/).map(x => parseInt(x, 16)); out.send(b); log('OUT ' + t); }
+      poll();               // chain directly on the response: no timer, so background tabs are not throttled
+      return;
+    } catch (e) { st.textContent = 'Server nicht erreichbar'; }
+    setTimeout(poll, 1000);
+  };
+  poll();
+}).catch(e => { st.textContent = 'MIDI-Zugriff verweigert: ' + e.name + ' – bitte neu laden und „Zulassen“ wählen.'; });
+</script>
