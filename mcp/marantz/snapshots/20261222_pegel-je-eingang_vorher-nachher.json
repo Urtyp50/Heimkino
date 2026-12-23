@@ -1,0 +1,410 @@
+{
+ "PHONO": {
+  "vorher": {
+   "si": "PHONO",
+   "cv": {
+    "FL": 0,
+    "FR": 0
+   },
+   "geq": "OFF",
+   "aud": "OFF",
+   "deq": "OFF",
+   "dv": "OFF",
+   "ms": "STEREO",
+   "sig": "01"
+  },
+  "nachher": {
+   "si": "PHONO",
+   "cv": {
+    "FL": 0,
+    "FR": 0,
+    "SW": -2,
+    "SW2": -2
+   },
+   "geq": "OFF",
+   "aud": "OFF",
+   "deq": "OFF",
+   "dv": "OFF",
+   "ms": "STEREO",
+   "sig": "01"
+  },
+  "ok": false
+ },
+ "CD": {
+  "vorher": {
+   "si": "CD",
+   "cv": {
+    "FL": 0,
+    "FR": 0
+   },
+   "geq": "OFF",
+   "aud": "OFF",
+   "deq": "OFF",
+   "dv": "OFF",
+   "ms": "STEREO",
+   "sig": "01"
+  },
+  "nachher": {
+   "si": "CD",
+   "cv": {
+    "FL": 0,
+    "FR": 0,
+    "SW": -2,
+    "SW2": -2
+   },
+   "geq": "OFF",
+   "aud": "OFF",
+   "deq": "OFF",
+   "dv": "OFF",
+   "ms": "STEREO",
+   "sig": "01"
+  },
+  "ok": false
+ },
+ "DVD": {
+  "vorher": {
+   "si": "DVD",
+   "cv": {
+    "FL": 0,
+    "FR": 0,
+    "C": -5,
+    "SL": 0,
+    "SR": 0,
+    "SBL": 0,
+    "SBR": 0
+   },
+   "geq": "OFF",
+   "aud": "OFF",
+   "deq": "OFF",
+   "dv": "OFF",
+   "ms": "MULTI CH IN 7.1",
+   "sig": "02"
+  },
+  "nachher": {
+   "si": "DVD",
+   "cv": {
+    "FL": 0,
+    "FR": 0,
+    "C": -5,
+    "SW": -2,
+    "SL": 0,
+    "SR": 0,
+    "SW2": -2,
+    "SBL": 0,
+    "SBR": 0
+   },
+   "geq": "OFF",
+   "aud": "OFF",
+   "deq": "OFF",
+   "dv": "OFF",
+   "ms": "MULTI CH IN 7.1",
+   "sig": "02"
+  },
+  "ok": true
+ },
+ "BD": {
+  "vorher": {
+   "si": "BD",
+   "cv": {
+    "FL": 0,
+    "FR": 0
+   },
+   "geq": "OFF",
+   "aud": "OFF",
+   "deq": "OFF",
+   "dv": "OFF",
+   "ms": "STEREO",
+   "sig": "01"
+  },
+  "nachher": {
+   "si": "BD",
+   "cv": {
+    "FL": 0,
+    "FR": 0,
+    "SW": -2,
+    "SW2": -2
+   },
+   "geq": "OFF",
+   "aud": "OFF",
+   "deq": "OFF",
+   "dv": "OFF",
+   "ms": "STEREO",
+   "sig": "01"
+  },
+  "ok": false
+ },
+ "TV": {
+  "vorher": {
+   "si": "TV",
+   "cv": {
+    "FL": 0,
+    "FR": 0
+   },
+   "geq": "OFF",
+   "aud": "OFF",
+   "deq": "OFF",
+   "dv": "OFF",
+   "ms": "STEREO",
+   "sig": "12"
+  },
+  "nachher": {
+   "si": "TV",
+   "cv": {
+    "FL": 0,
+    "FR": 0
+   },
+   "geq": "OFF",
+   "aud": "OFF",
+   "deq": "OFF",
+   "dv": "OFF",
+   "ms": "STEREO",
+   "sig": "12"
+  },
+  "ok": false
+ },
+ "SAT/CBL": {
+  "vorher": {
+   "si": "SAT/CBL",
+   "cv": {
+    "FL": 0,
+    "FR": 0,
+    "C": 0,
+    "SL": 0,
+    "SR": 0,
+    "SBL": 0,
+    "SBR": 0
+   },
+   "geq": "OFF",
+   "aud": "OFF",
+   "deq": "OFF",
+   "dv": "OFF",
+   "ms": "NEURAL:X",
+   "sig": "02"
+  },
+  "nachher": {
+   "si": "SAT/CBL",
+   "cv": {
+    "FL": 0,
+    "FR": 0,
+    "C": -5,
+    "SW": -2,
+    "SL": 0,
+    "SR": 0,
+    "SW2": -2,
+    "SBL": 0,
+    "SBR": 0
+   },
+   "geq": "OFF",
+   "aud": "OFF",
+   "deq": "OFF",
+   "dv": "OFF",
+   "ms": "NEURAL:X",
+   "sig": "02"
+  },
+  "ok": true
+ },
+ "GAME": {
+  "vorher": {
+   "si": "GAME",
+   "cv": {
+    "FL": 0,
+    "FR": 0
+   },
+   "geq": "OFF",
+   "aud": "OFF",
+   "deq": "OFF",
+   "dv": "OFF",
+   "ms": "STEREO",
+   "sig": "01"
+  },
+  "nachher": {
+   "si": "GAME",
+   "cv": {
+    "FL": 0,
+    "FR": 0,
+    "SW": -2,
+    "SW2": -2
+   },
+   "geq": "OFF",
+   "aud": "OFF",
+   "deq": "OFF",
+   "dv": "OFF",
+   "ms": "STEREO",
+   "sig": "01"
+  },
+  "ok": false
+ },
+ "TUNER": {
+  "vorher": {
+   "si": "TUNER",
+   "cv": {
+    "FL": 0,
+    "FR": 0
+   },
+   "geq": "OFF",
+   "aud": "OFF",
+   "deq": "OFF",
+   "dv": "OFF",
+   "ms": "STEREO",
+   "sig": "01"
+  },
+  "nachher": {
+   "si": "TUNER",
+   "cv": {
+    "FL": 0,
+    "FR": 0,
+    "SW": -2,
+    "SW2": -2
+   },
+   "geq": "OFF",
+   "aud": "OFF",
+   "deq": "OFF",
+   "dv": "OFF",
+   "ms": "STEREO",
+   "sig": "01"
+  },
+  "ok": false
+ },
+ "AUX1": {
+  "vorher": {
+   "si": "AUX1",
+   "cv": {
+    "FL": 0,
+    "FR": 0
+   },
+   "geq": "OFF",
+   "aud": "OFF",
+   "deq": "OFF",
+   "dv": "OFF",
+   "ms": "STEREO",
+   "sig": "01"
+  },
+  "nachher": {
+   "si": "AUX1",
+   "cv": {
+    "FL": 0,
+    "FR": 0,
+    "SW": -2,
+    "SW2": -2
+   },
+   "geq": "OFF",
+   "aud": "OFF",
+   "deq": "OFF",
+   "dv": "OFF",
+   "ms": "STEREO",
+   "sig": "01"
+  },
+  "ok": false
+ },
+ "AUX2": {
+  "vorher": {
+   "si": "AUX2",
+   "cv": {
+    "FL": 0,
+    "FR": 0
+   },
+   "geq": "OFF",
+   "aud": "OFF",
+   "deq": "OFF",
+   "dv": "OFF",
+   "ms": "STEREO",
+   "sig": "12"
+  },
+  "nachher": {
+   "si": "AUX2",
+   "cv": {
+    "FL": 0,
+    "FR": 0
+   },
+   "geq": "OFF",
+   "aud": "OFF",
+   "deq": "OFF",
+   "dv": "OFF",
+   "ms": "STEREO",
+   "sig": "12"
+  },
+  "ok": false
+ },
+ "NET": {
+  "vorher": {
+   "si": "NET",
+   "cv": {
+    "FL": 0,
+    "FR": 0,
+    "C": -4,
+    "SL": 0,
+    "SR": 0,
+    "SBL": 0,
+    "SBR": 0
+   },
+   "geq": "OFF",
+   "aud": "OFF",
+   "deq": "OFF",
+   "dv": "OFF",
+   "ms": "NEURAL:X",
+   "sig": "02"
+  },
+  "nachher": {
+   "si": "NET",
+   "cv": {
+    "FL": 0,
+    "FR": 0,
+    "C": -5,
+    "SW": -2,
+    "SL": 0,
+    "SR": 0,
+    "SW2": -2,
+    "SBL": 0,
+    "SBR": 0
+   },
+   "geq": "OFF",
+   "aud": "OFF",
+   "deq": "OFF",
+   "dv": "OFF",
+   "ms": "NEURAL:X",
+   "sig": "02"
+  },
+  "ok": true
+ },
+ "MPLAY": {
+  "vorher": {
+   "si": "MPLAY",
+   "cv": {
+    "FL": 0,
+    "FR": 0,
+    "C": -5,
+    "SL": 0,
+    "SR": 0,
+    "SBL": 0,
+    "SBR": 0
+   },
+   "geq": "OFF",
+   "aud": "OFF",
+   "deq": "OFF",
+   "dv": "OFF",
+   "ms": "NEURAL:X",
+   "sig": "12"
+  },
+  "nachher": {
+   "si": "MPLAY",
+   "cv": {
+    "FL": 0,
+    "FR": 0,
+    "C": -5,
+    "SW": -2,
+    "SL": 0,
+    "SR": 0,
+    "SW2": -2,
+    "SBL": 0,
+    "SBR": 0
+   },
+   "geq": "OFF",
+   "aud": "OFF",
+   "deq": "OFF",
+   "dv": "OFF",
+   "ms": "NEURAL:X",
+   "sig": "12"
+  },
+  "ok": true
+ }
+}
