@@ -1,0 +1,83 @@
+{
+ "time": "2026-12-19T13:38:02",
+ "status": {
+  "power": "ON",
+  "main_zone": "ON",
+  "mute": "OFF",
+  "input": "DVD",
+  "volume_db": -36.5,
+  "volume_display": 43.5,
+  "volume_max_db": 18,
+  "sound_mode": "MULTI CH IN 7.1",
+  "lfe_level_db": 0,
+  "input_signal_code": "02",
+  "input_sample_rate": "48K",
+  "audyssey_multeq": "OFF",
+  "dynamic_eq": "OFF",
+  "dynamic_volume": "OFF",
+  "subwoofer": "ON",
+  "sub_mode": "LFE",
+  "setup_menu_open": false
+ },
+ "speakers": {
+  "config": {
+   "FRO": "SMA",
+   "CEN": "SMA",
+   "SUA": "SMA",
+   "SBK": "SMA/2SP",
+   "FRH": "NON",
+   "TFR": "NON",
+   "TPM": "NON",
+   "FRD": "NON",
+   "SUD": "NON",
+   "TPR": "NON",
+   "RHE": "NON",
+   "BKD": "NON",
+   "SHE": "NON",
+   "TPS": "NON",
+   "SWF": "2SP"
+  },
+  "crossover_hz": {
+   "FRO": 100,
+   "CEN": 80,
+   "SUA": 80,
+   "SBK": 80,
+   "FRH": 80,
+   "TFR": 80,
+   "TPM": 80,
+   "FRD": 80,
+   "SUD": 80,
+   "TPR": 80,
+   "RHE": 80,
+   "BKD": 80,
+   "SHE": 80,
+   "TPS": 80,
+   "mode": "individual",
+   "ALL": 80
+  },
+  "lfe_lowpass_hz": 120,
+  "levels_db": {
+   "FL": 0,
+   "FR": 0,
+   "C": 2,
+   "SL": -3,
+   "SR": -0.5,
+   "SBL": 1,
+   "SBR": 0.5,
+   "SW": -2,
+   "SW2": 0
+  },
+  "note": "Entfernungen sind über das Netzwerk nicht lesbar."
+ },
+ "temp_levels": {
+  "FL": 0,
+  "FR": 0,
+  "C": 0,
+  "SW": 0,
+  "SL": 0,
+  "SR": 0,
+  "SW2": 0,
+  "SBL": 0,
+  "SBR": 0
+ }
+}
