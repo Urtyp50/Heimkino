@@ -1,3 +1,8 @@
 .DS_Store
 node_modules/
 __pycache__/
+
+# Messaufnahmen bleiben lokal
+Einmessung/captures/*.npz
+Einmessung/captures/*.mdat
+Einmessung/captures/*Rauschmessungen.json
