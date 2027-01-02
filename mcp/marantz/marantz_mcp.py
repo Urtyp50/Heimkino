@@ -7,7 +7,7 @@ its on-screen setup menu is open; the tools report that.
 
 Host: env MARANTZ_HOST (default 192.168.1.135).
 """
-import json, os, socket, sys, time, datetime
+import json, os, re, socket, sys, time, datetime
 
 HOST = os.environ.get("MARANTZ_HOST", "192.168.1.135")
 PORT = 23
@@ -24,6 +24,9 @@ SOURCES = ["PHONO", "CD", "DVD", "BD", "TV", "SAT/CBL", "MPLAY", "GAME", "TUNER"
 
 # ---------------------------------------------------------------- telnet
 def talk(cmds, wait=0.6):
+    for c in cmds:  # one command per line: control characters would smuggle in further commands
+        if not re.fullmatch(r"[ -~]{1,64}", c):
+            raise ValueError("Ungültiger Befehl: nur druckbare ASCII-Zeichen, höchstens 64.")
     s = socket.create_connection((HOST, PORT), timeout=4)
     s.settimeout(0.25)
     out = b""
@@ -202,6 +205,8 @@ def t_mute(a):
 def t_input(a):
     guard()
     src = a["source"].upper()
+    if src not in SOURCES:
+        raise ValueError("source: " + ", ".join(SOURCES))
     talk(["SI" + src], wait=2.0)
     now = status()
     return {"verified": now.get("input") == src, "input": now.get("input")}
@@ -210,6 +215,8 @@ def t_input(a):
 def t_sound_mode(a):
     guard()
     mode = a["mode"].upper()
+    if not re.fullmatch(r"[A-Z0-9][A-Z0-9 :+./-]{0,39}", mode):
+        raise ValueError("mode: nur Buchstaben, Ziffern, Leerzeichen und : + . / -")
     talk(["MS" + mode], wait=1.5)
     now = status()
     return {"sound_mode": now.get("sound_mode"), "verified": now.get("sound_mode", "").startswith(mode.split()[0])}
@@ -274,7 +281,7 @@ def t_set_processing(a):
 
 
 def t_snapshot(a):
-    return {"saved": snapshot(a.get("label", "manual").replace(" ", "_"))}
+    return {"saved": snapshot(re.sub(r"[^\w.-]", "_", a.get("label", "manual"))[:80])}
 
 
 def t_list_snapshots(a):
@@ -282,12 +289,23 @@ def t_list_snapshots(a):
     return sorted(os.listdir(SNAP))
 
 
+def snapshot_path(name):
+    """Resolve a snapshot file; only files inside SNAP are allowed."""
+    root = os.path.realpath(SNAP)
+    p = os.path.realpath(os.path.join(root, str(name)))
+    if os.path.dirname(p) != root or not p.endswith(".json") or not os.path.isfile(p) or os.path.getsize(p) > 1000000:
+        raise ValueError("Keine Sicherung mit diesem Namen in snapshots/ (siehe marantz_list_snapshots).")
+    return p
+
+
 def t_restore(a):
     if a.get("confirm") is not True:
         raise ValueError("Stellt Pegel, Trennfrequenzen und LFE-Tiefpass zurück: nur mit confirm=true.")
     guard()
-    p = a["file"] if os.path.isabs(a["file"]) else os.path.join(SNAP, a["file"])
-    d = json.load(open(p))
+    with open(snapshot_path(a["file"]), encoding="utf-8") as f:
+        d = json.load(f)
+    if not isinstance(d, dict) or not isinstance(d.get("speakers"), dict):
+        raise ValueError("Keine gültige Sicherung.")
     pre = snapshot("before_restore")
     sp = d["speakers"]
     cmds = ["SSLEV%s %s" % (ch, db_lvl(v)) for ch, v in sp["levels_db"].items() if ch in LEVEL_CH]

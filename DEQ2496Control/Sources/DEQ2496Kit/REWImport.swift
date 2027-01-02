@@ -127,10 +127,10 @@ public struct REWImport: Sendable {
             var j = k + 1
             if key.lowercased() == "bw", j < tokens.count, tokens[j].lowercased() == "oct" { j += 1 }
             guard j < tokens.count else { return nil }
-            return Double(tokens[j].replacingOccurrences(of: ",", with: "."))
+            return finite(tokens[j])
         }
 
-        let fc = value(after: "Fc")
+        let fc = value(after: "Fc").flatMap { $0 > 0 ? $0 : nil }
         let gain = value(after: "Gain")
         let q = value(after: "Q")
         var bwOct: Double?
@@ -140,16 +140,22 @@ public struct REWImport: Sendable {
                 bwOct = value(after: "BW")
             } else if unit.hasPrefix("/60") || tokens[k].lowercased().hasPrefix("bw/60") {
                 // "BW/60 15" style: bandwidth in 1/60 octave units
-                if let v = Double(tokens[k + 1].replacingOccurrences(of: ",", with: ".")) { bwOct = v / 60 }
+                if let v = finite(tokens[k + 1]) { bwOct = v / 60 }
             }
         }
         if bwOct == nil, let k = tokens.firstIndex(where: { $0.lowercased() == "bw/60" }), k + 1 < tokens.count,
-           let v = Double(tokens[k + 1].replacingOccurrences(of: ",", with: ".")) {
+           let v = finite(tokens[k + 1]) {
             bwOct = v / 60
         }
 
         return REWFilter(number: number, enabled: state == "ON", kind: kind(typeTokens),
                          frequencyHz: fc, gainDB: gain, bandwidthOctaves: bwOct, q: q)
+    }
+
+    /// Number from a file; "nan", "inf" and absurd values would trap later when converted to Int.
+    static func finite(_ token: String) -> Double? {
+        guard let v = Double(token.replacingOccurrences(of: ",", with: ".")), v.isFinite, abs(v) <= 1_000_000 else { return nil }
+        return v
     }
 
     static func kind(_ tokens: [String]) -> REWFilter.Kind {

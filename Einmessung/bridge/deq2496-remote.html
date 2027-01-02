@@ -345,6 +345,8 @@ function buildREW() {
       <button type="button" id="rewUndo" disabled>Rückgängig</button></div>`;
   $('rewList').onclick = rewList; $('rewGet').onclick = rewGet; $('rewSend').onclick = rewSend; $('rewUndo').onclick = rewUndo;
 }
+/* names from REW, MIDI ports and the device end up in innerHTML */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 async function rewFetch(path) {
   const r = await fetch($('rewUrl').value.replace(/\/$/, '') + path, { cache: 'no-store' });
   const j = await r.json(); if (!r.ok || (j && j.message && !Array.isArray(j))) throw new Error(j.message || r.status); return j;
@@ -354,7 +356,7 @@ async function rewList() {
     const v = await rewFetch('/version').catch(() => null);
     const m = await rewFetch('/measurements');
     const ids = Object.keys(m);
-    $('rewMeas').innerHTML = ids.length ? ids.map(id => `<option value="${id}">${id}: ${(m[id].title || m[id].name || 'Messung')}</option>`).join('') : '<option value="">keine Messungen</option>';
+    $('rewMeas').innerHTML = ids.length ? ids.map(id => `<option value="${esc(id)}">${esc(id)}: ${esc(m[id].title || m[id].name || 'Messung')}</option>`).join('') : '<option value="">keine Messungen</option>';
     $('rewInfo').textContent = (v && v.message ? 'REW ' + v.message + ' · ' : '') + ids.length + ' Messung(en)';
   } catch (e) { $('rewInfo').textContent = 'REW nicht erreichbar: ' + e.message + ' – läuft REW mit aktivierter API?'; }
 }
@@ -379,13 +381,13 @@ function rewConvert(f) {
 async function rewGet() {
   const id = $('rewMeas').value; if (!id) { $('rewInfo').textContent = 'Erst eine Messung wählen.'; return; }
   try {
-    const eqd = await rewFetch(`/measurements/${id}/equaliser`).catch(() => null);
-    let fl = await rewFetch(`/measurements/${id}/filters`);
+    const eqd = await rewFetch(`/measurements/${encodeURIComponent(id)}/equaliser`).catch(() => null);
+    let fl = await rewFetch(`/measurements/${encodeURIComponent(id)}/filters`);
     if (!Array.isArray(fl)) fl = fl.filters || Object.values(fl);
     const active = fl.filter(f => f && (f.enabled ?? true) && !/^(NONE|OFF)$/i.test(f.type || '') && +(f.frequency ?? f.fc ?? 0) > 0);
     rew.filters = active.slice(0, 10).map(rewConvert);
-    $('rewRows').innerHTML = rew.filters.map((c, i) => `<tr><td>${i + 1}</td><td class="raw" style="width:auto">${c.src}</td>
-      <td class="val">${hz(c.fi)}</td><td class="val">${dB(c.gi)}</td><td class="val">${bwName(c.bi)}</td><td class="note">${c.notes.join(' · ')}</td></tr>`).join('')
+    $('rewRows').innerHTML = rew.filters.map((c, i) => `<tr><td>${i + 1}</td><td class="raw" style="width:auto">${esc(c.src)}</td>
+      <td class="val">${hz(c.fi)}</td><td class="val">${dB(c.gi)}</td><td class="val">${bwName(c.bi)}</td><td class="note">${esc(c.notes.join(' · '))}</td></tr>`).join('')
       || '<tr><td colspan="6" class="note">Keine aktiven Filter in dieser Messung.</td></tr>';
     $('rewInfo').textContent = `${active.length} aktive Filter${active.length > 10 ? ' – nur die ersten 10 werden übernommen' : ''}` + (eqd ? ` · Equaliser: ${eqd.manufacturer || ''} ${eqd.model || ''}` : '');
     $('rewSend').disabled = !rew.filters.length || !st.buf;
@@ -438,7 +440,7 @@ async function readNames() {
     try {
       const b = await readPreset(n); const nm = presetName(b);
       const d = document.createElement('div'); d.className = 'preset';
-      d.innerHTML = `<span><span class="n">${String(n).padStart(2, '0')}</span> ${nm || '<i>leer</i>'}</span><button type="button">Aufrufen</button>`;
+      d.innerHTML = `<span><span class="n">${String(n).padStart(2, '0')}</span> ${esc(nm) || '<i>leer</i>'}</span><button type="button">Aufrufen</button>`;
       d.querySelector('button').onclick = () => recall(n, nm);
       pl.append(d);
     } catch (e) { log(`Preset ${n}: ${e.message}`); }
@@ -499,7 +501,7 @@ async function initMidi() {
   catch (e) { setStatus('warn', 'MIDI blockiert'); log('MIDI-Zugriff verweigert: ' + e.name + ' – Seite in Chrome öffnen und MIDI erlauben.'); return; }
   const fill = () => {
     const ins = [...st.midi.inputs.values()], outs = [...st.midi.outputs.values()];
-    const pick = (sel, list) => { const old = sel.value; sel.innerHTML = list.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+    const pick = (sel, list) => { const old = sel.value; sel.innerHTML = list.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
       const pref = list.find(p => p.id === old) || list.find(p => !/IAC|Netzwerk|Network/i.test(p.name)) || list[0]; if (pref) sel.value = pref.id; };
     pick($('inSel'), ins); pick($('outSel'), outs);
     ins.forEach(i => i.onmidimessage = null);

@@ -111,6 +111,21 @@ final class REWImportTests: XCTestCase {
         }
     }
 
+    func testAbsurdNumbersDoNotCrash() throws {
+        for bad in ["nan", "inf", "-inf", "1e300", "-1e300", "0", "-5"] {
+            let r = try REWImport.parse("""
+                Filter Settings file
+                Filter 1: ON  PK  Fc \(bad) Hz  Gain \(bad) dB  BW Oct \(bad)
+                Filter 2: ON  PK  Fc 100 Hz  Gain \(bad) dB  Q \(bad)
+                Filter 3: ON  PK  Fc 100 Hz  Gain -3 dB  BW/60 \(bad)
+                """)
+            XCTAssertEqual(r.settings.count, 10)
+            for s in r.settings { XCTAssertTrue((0...60).contains(s.gain) && (0...600).contains(s.frequency)) }
+        }
+        XCTAssertEqual(Format.number(.nan, decimals: 1), "–")
+        XCTAssertEqual(Format.number(.infinity, decimals: 1), "–")
+    }
+
     func testApplyToPresetChannels() throws {
         var raw = [UInt8](repeating: 0, count: 378)
         raw[0...9] = [0xF0, 0x00, 0x20, 0x32, 0x00, 0x12, 0x20, 0x00, 0x02, 0x5E]

@@ -9,7 +9,7 @@ Protocol notes: DEQ2496-protokoll.md (reverse engineered + confirmed on the
 device, firmware 2.5). Every write is read back from the edit buffer and
 verified; the tool result says whether the device accepted the value.
 """
-import json, math, os, subprocess, sys, time, urllib.request, datetime
+import json, math, os, re, subprocess, sys, time, urllib.request, datetime
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BRIDGE = "http://127.0.0.1:8766"
@@ -143,7 +143,29 @@ def summary(b):
             "peq_active": {s: [f for f in peq_list(b, s) if f["type"] != "off"] for s in ("L", "R")}}
 
 
+def backup_path(name):
+    """Resolve a backup file; only files inside BACKUPS are allowed."""
+    root = os.path.realpath(BACKUPS)
+    p = os.path.realpath(os.path.join(root, str(name)))
+    if os.path.dirname(p) != root or not p.endswith(".hex") or not os.path.isfile(p):
+        raise ValueError("Keine Sicherung mit diesem Namen in backups/ (siehe deq_list_backups).")
+    if os.path.getsize(p) > 10000:
+        raise ValueError("Datei ist zu groß für eine Preset-Sicherung.")
+    return p
+
+
+def parse_backup(text):
+    try:
+        b = [int(x, 16) for x in text.split()]
+    except ValueError:
+        b = []
+    if len(b) != 378 or b[:4] != HDR[:4] or b[5] != HDR[5] or b[6] != 0x20 or b[-1] != 0xF7 or not all(0 <= x < 0x80 for x in b[1:-1]):
+        raise ValueError("Keine gültige 378-Byte-Preset-Datei.")
+    return b
+
+
 def save_backup(b, label):
+    label = re.sub(r"[^\w.-]", "_", label)  # preset names may contain / and the like
     os.makedirs(BACKUPS, exist_ok=True)
     p = os.path.join(BACKUPS, "%s_%s.hex" % (datetime.datetime.now().strftime("%Y%m%d-%H%M%S"), label))
     open(p, "w").write(" ".join("%02X" % x for x in b))
@@ -284,12 +306,8 @@ def t_recall_preset(a):
 def t_restore_backup(a):
     if a.get("confirm") is not True:
         raise ValueError("Überschreibt einen Speicherplatz: nur mit confirm=true.")
-    path = a["file"]
-    if not os.path.isabs(path):
-        path = os.path.join(BACKUPS, path)
-    b = [int(x, 16) for x in open(path).read().split()]
-    if len(b) != 378 or b[0] != 0xF0:
-        raise ValueError("Keine gültige 378-Byte-Preset-Datei.")
+    with open(backup_path(a["file"]), encoding="ascii", errors="replace") as f:
+        b = parse_backup(f.read())
     slot = int(a["slot"])
     if not 1 <= slot <= 64:
         raise ValueError("slot muss 1–64 sein.")
