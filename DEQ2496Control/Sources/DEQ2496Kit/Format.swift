@@ -63,6 +63,7 @@ public enum Format {
 
     /// Plain decimal formatting without Foundation (keeps the kit portable).
     public static func number(_ value: Double, decimals: Int) -> String {
+        guard value.isFinite, abs(value) < 1e12 else { return "–" }   // Int() would trap
         var p = 1.0
         for _ in 0..<max(0, decimals) { p *= 10 }
         let scaled = (abs(value) * p).rounded()
