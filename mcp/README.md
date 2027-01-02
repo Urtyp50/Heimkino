@@ -6,7 +6,7 @@ Drei MCP-Server, über die Claude (oder ein anderer MCP-Client) die Geräte im H
 |---|---|---|
 | [deq2496](deq2496/) | Behringer DEQ2496 Ultracurve Pro | MIDI-SysEx über eine Web-MIDI-Bridge in Chrome (Interface: iConnectivity mioXC). Python 3.9+, nur Standardbibliothek |
 | [marantz](marantz/) | Marantz SR7012 (geht auch mit anderen Denon/Marantz-Receivern) | Telnet-Steuerport 23. Python 3.9+, nur Standardbibliothek |
-| [rew](rew/) | Room EQ Wizard | [`rew-mcp`](https://github.com/fl0zan0/rew-mcp), Fork von [koltyj/REW-mcp](https://github.com/koltyj/REW-mcp) mit Fix für `/measurements`, festgelegt auf Commit `bf4a0a4`. Spricht mit der REW-API (Port 4735) |
+| [rew](rew/) | Room EQ Wizard | [`rew-mcp`](https://github.com/koltyj/REW-mcp) 2.0.0 von npm (der Fix für `/measurements` aus dem früher genutzten Fork ist enthalten). Spricht mit der REW-API (Port 4735) und speichert Sitzungen in `~/.rew-mcp` |
 
 ## Sicherheit
 
